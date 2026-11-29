@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101614">
   <link rel="icon" href="data:,">
   <title>Sobrado · Visualizador 3D</title>
-  <link rel="stylesheet" href="estilos.css?v=20261124v13">
+  <link rel="stylesheet" href="estilos.css?v=20261125v19">
   <script type="importmap">
     {
       "imports": {
@@ -15,7 +15,7 @@
       }
     }
   </script>
-  <script type="module" src="visualizador.js?v=20261124v13"></script>
+  <script type="module" src="visualizador.js?v=20261125v19"></script>
 </head>
 <body>
   <header class="page-header">
@@ -25,81 +25,50 @@
         <h1>Sobrado</h1>
         <p id="version">Visualizador 3D</p>
       </div>
-    </div>
-    <div class="header-actions">
-      <div class="history-actions" role="group" aria-label="Desfazer e refazer">
-        <button id="studio-undo" class="icon-pill-button" type="button" title="Desfazer personalização (Ctrl+Z)" aria-label="Desfazer" disabled>↶</button>
-        <button id="studio-redo" class="icon-pill-button" type="button" title="Refazer personalização (Ctrl+Y)" aria-label="Refazer" disabled>↷</button>
-      </div>
       <label class="model-picker">
         <span>Maquete</span>
         <select id="model-version" aria-label="Maquete">
           <option value="atual">Casa atual</option>
+          <option value="industrial">Industrial</option>
           <option value="atico">Casa com ático</option>
           <option value="estrutural">Estrutural</option>
-          <option value="industrial">Industrial</option>
         </select>
       </label>
-      <div class="presentation-options" role="group" aria-label="Estilo de visualização">
-        <button class="segment-button" data-presentation="model" type="button" aria-pressed="true">Modelo 3D</button>
-        <button class="segment-button" data-presentation="prancha" type="button" aria-pressed="false">Prancha</button>
+    </div>
+
+    <div class="header-center">
+      <div class="presentation-options" role="group" aria-label="Modo de visualização">
+        <button class="segment-button" data-arrangement="3d" type="button" aria-pressed="true">3D</button>
+        <button class="segment-button" data-arrangement="planta" type="button" aria-pressed="false">Planta</button>
+        <button class="segment-button" data-arrangement="dupla" type="button" aria-pressed="false">Planta + 3D</button>
+        <button class="segment-button" id="mode-tour" type="button" aria-pressed="false" title="Tour guiado lento e silencioso pelos cômodos" disabled>Tour</button>
       </div>
-      <button id="overview" class="button button-overview" type="button" disabled>
-        <span aria-hidden="true">⌂</span> Vista geral
+    </div>
+
+    <div class="header-actions">
+      <button id="overview" class="button button-reset" type="button" title="Resetar visão e voltar para o início" disabled>
+        <span aria-hidden="true">↺</span> Início
       </button>
+      <button id="studio-mode-renovate" class="button tool-button" type="button" aria-pressed="false" title="Personalizar cores, materiais, estilos e móveis no 3D" disabled>
+        Personalizar
+      </button>
+      <button id="story-toggle" class="button tool-button button-story" type="button" aria-pressed="false" title="Guia interativo passo a passo para conhecer todas as opções" disabled>
+        ✦ História
+      </button>
+      <div class="history-actions" role="group" aria-label="Desfazer e refazer">
+        <button id="studio-undo" class="icon-pill-button" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>↶</button>
+        <button id="studio-redo" class="icon-pill-button" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>↷</button>
+      </div>
     </div>
   </header>
 
   <main class="layout">
     <div class="work-area">
-      <div class="workspace-tools">
-        <div class="tool-group">
-          <div class="presentation-options" role="group" aria-label="Painéis visíveis">
-            <button class="segment-button" data-arrangement="3d" type="button" aria-pressed="true">3D</button>
-            <button class="segment-button" data-arrangement="planta" type="button" aria-pressed="false">Planta</button>
-            <button class="segment-button" data-arrangement="dupla" type="button" aria-pressed="false">Planta + 3D</button>
-            <button class="segment-button" id="view-mode-walk" type="button" aria-pressed="false" title="Caminhar em primeira pessoa dentro dos ambientes" disabled>Caminhar</button>
-          </div>
-          <button id="measure-toggle" class="button tool-button" type="button" aria-pressed="false" title="Medir distância entre dois pontos (Esc para sair)" disabled>Medir</button>
-          <span id="measure-readout" class="measure-readout" hidden></span>
-          <button id="measure-clear" class="button tool-button" type="button" hidden>Limpar</button>
-          <button id="export-png" class="button tool-button" type="button" title="Salvar captura em PNG" disabled>PNG</button>
-          <button id="copy-link" class="button tool-button" type="button" title="Copiar link da vista atual" disabled>Link</button>
-        </div>
-        <div class="tool-group studio-top-group">
-          <div class="presentation-options studio-mode-bar" role="group" aria-label="Modos de personalização">
-            <button id="studio-mode-renovate" class="segment-button" type="button" aria-pressed="false" title="Personalizar paredes, pisos, estilos e móveis direto no 3D" disabled>Personalizar</button>
-            <button id="studio-mode-empty" class="segment-button" type="button" aria-pressed="false" title="Ocultar móveis e decorações para visualizar os ambientes vazios" disabled>Vazio</button>
-            <button id="studio-mode-clay" class="segment-button" type="button" aria-pressed="false" title="Modo Maquete Branca (Argila) para avaliar volumes e sombras" disabled>Argila</button>
-            <button id="studio-mode-film" class="segment-button" type="button" aria-pressed="false" title="Construção animada por etapas sobre a planta + Onda de materiais + Tour interno com som" disabled>Filme</button>
-            <button id="studio-mode-photo" class="segment-button" type="button" title="Comparar vista 3D com render fotorrealista ou foto real da casa" disabled>Foto</button>
-          </div>
-          <label class="studio-style-picker" title="Aplicar estilo arquitetônico completo">
-            <select id="studio-style-select" aria-label="Estilo de decoração" disabled></select>
-          </label>
-          <button id="studio-list-toggle" class="button tool-button" type="button" aria-pressed="false" title="Abrir lista de ambientes, acabamentos, inventário e raio-X da cena" disabled>Lista</button>
-          <div class="presentation-options lighting-options" role="group" aria-label="Iluminação">
-            <button class="segment-button" data-lighting="day" type="button" aria-pressed="true">Dia</button>
-            <button class="segment-button" data-lighting="dusk" type="button" aria-pressed="false" title="Luz de crepúsculo / pôr do sol com curva Khronos PBR Neutral">Crepúsculo</button>
-            <button class="segment-button" data-lighting="night" type="button" aria-pressed="false">Noite</button>
-          </div>
-          <button id="tone-mapping-toggle" class="button tool-button" type="button" aria-pressed="false" title="Alternar curva de cor entre AgX e Khronos PBR Neutral (cores mais fiéis no pôr do sol)">AgX</button>
-          <label class="sun-control" id="sun-control">
-            <span>Sol</span>
-            <input id="sun-angle" type="range" min="0" max="360" step="5" value="315" aria-label="Ângulo solar">
-          </label>
-          <form class="cut-controls" aria-label="Corte no 3D" hidden>
-            <label><input id="cut-enabled" type="checkbox"> Corte horizontal</label>
-            <input id="cut-height" type="range" min="0.2" max="9.5" step="0.05" value="3.8" aria-label="Altura do corte" disabled>
-            <output id="cut-value" for="cut-height"></output>
-          </form>
-        </div>
-      </div>
       <div class="view-panes" data-arrangement="3d">
         <section class="plan-pane" aria-label="Planta do pavimento" hidden>
           <div class="plan-header">
             <div>
-              <p>PLANTA DE CORTE</p>
+              <p>PLANTA EM ESCALA</p>
               <h2 id="plan-title">Térreo</h2>
             </div>
             <div class="plan-header-actions">
@@ -156,6 +125,7 @@
             <p id="furniture-status" role="status">Arraste para deslocar, role para zoom. Os móveis de estudo ficam neste navegador.</p>
           </form>
         </section>
+
         <section class="viewport" aria-label="Visualização da casa">
           <div class="sheet-registration" aria-hidden="true"></div>
           <canvas id="canvas" tabindex="0" aria-label="Modelo 3D interativo" aria-describedby="navigation-help"></canvas>
@@ -163,26 +133,26 @@
           <div class="view-caption">
             <p id="view-category">MODELO 3D</p>
             <h2 id="view-title">Vista geral</h2>
+            <span id="room-hint" class="room-hint" hidden>Arraste para girar 360° dentro do cômodo</span>
           </div>
 
-          <div class="camera-tools" role="group" aria-label="Controles de câmera">
-            <button id="zoom-in" class="icon-button" type="button" aria-label="Aproximar" title="Aproximar" disabled>+</button>
-            <button id="zoom-out" class="icon-button" type="button" aria-label="Afastar" title="Afastar" disabled>−</button>
-            <button id="recenter" class="icon-button recenter" type="button" aria-label="Recentrar câmera" title="Recentrar câmera" disabled><span aria-hidden="true"></span></button>
+          <div class="viewport-top-right">
+            <div class="presentation-options lighting-pill" role="group" aria-label="Iluminação">
+              <button class="segment-button" data-lighting="day" type="button" aria-pressed="true">Dia</button>
+              <button class="segment-button" data-lighting="dusk" type="button" aria-pressed="false">Crepúsculo</button>
+              <button class="segment-button" data-lighting="night" type="button" aria-pressed="false">Noite</button>
+            </div>
+            <div class="camera-tools" role="group" aria-label="Zoom e centralizar">
+              <button id="zoom-in" class="icon-button" type="button" aria-label="Aproximar" title="Aproximar" disabled>+</button>
+              <button id="zoom-out" class="icon-button" type="button" aria-label="Afastar" title="Afastar" disabled>−</button>
+              <button id="recenter" class="icon-button recenter" type="button" aria-label="Voltar ao início" title="Voltar ao início" disabled><span aria-hidden="true"></span></button>
+            </div>
           </div>
-          <div class="orientation-tools" role="group" aria-label="Orientação da câmera">
-            <button type="button" data-orientation="isometric" title="Vista em diagonal">Diagonal</button>
-            <button type="button" data-orientation="front" title="Vista da frente">Frente</button>
-            <button type="button" data-orientation="side" title="Vista lateral">Lado</button>
-            <button type="button" data-orientation="top" title="Vista de cima">Topo</button>
-          </div>
-          <div id="movement-pad" class="movement-pad" role="group" aria-label="Mover câmera" hidden>
-            <button type="button" data-move="down" aria-label="Descer">Descer</button>
-            <button type="button" data-move="forward" aria-label="Avançar">Frente</button>
-            <button type="button" data-move="up" aria-label="Subir">Subir</button>
-            <button type="button" data-move="left" aria-label="Mover à esquerda">Esq.</button>
-            <button type="button" data-move="backward" aria-label="Recuar">Atrás</button>
-            <button type="button" data-move="right" aria-label="Mover à direita">Dir.</button>
+
+          <div id="measure-bar" class="measure-bar" hidden>
+            <span id="measure-readout" class="measure-readout">Clique em dois pontos no 3D ou na planta</span>
+            <button id="measure-clear" class="studio-mini-btn" type="button">Limpar</button>
+            <button id="measure-exit" class="studio-mini-btn" type="button">Sair da trena</button>
           </div>
 
           <aside id="inspect-card" class="inspect-card" aria-label="Detalhes do trecho" hidden>
@@ -200,6 +170,44 @@
 
           <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+          <!-- Pill de boas-vindas do Storytelling na primeira visita -->
+          <div id="story-welcome" class="story-welcome" hidden>
+            <span>✦ Quer um guia rápido para explorar todas as opções do Sobrado?</span>
+            <div class="story-welcome-actions">
+              <button id="story-welcome-start" type="button" class="story-primary-btn">Iniciar história</button>
+              <button id="story-welcome-skip" type="button" class="studio-mini-btn">Agora não</button>
+            </div>
+          </div>
+
+          <!-- Cartão do Storytelling interativo -->
+          <aside id="story-card" class="story-card" aria-label="História guiada do Sobrado" hidden>
+            <div class="story-card-head">
+              <span id="story-badge" class="story-badge">Capítulo 1</span>
+              <button id="story-close" class="studio-mini-btn" type="button" aria-label="Fechar guia">×</button>
+            </div>
+            <h3 id="story-title">Bem-vindo ao Sobrado</h3>
+            <p id="story-body"></p>
+            <div id="story-actions" class="story-actions"></div>
+            <div class="story-footer">
+              <button id="story-prev" class="studio-mini-btn" type="button">‹ Anterior</button>
+              <div id="story-dots" class="story-dots" aria-label="Capítulos"></div>
+              <button id="story-next" class="story-primary-btn" type="button">Próximo ›</button>
+            </div>
+          </aside>
+
+          <!-- Controle limpo do Tour Guiado Lento e Silencioso -->
+          <div id="tour-pill" class="tour-pill" hidden>
+            <span id="tour-step" class="tour-step">1 / 7</span>
+            <strong id="tour-title">Fachada</strong>
+            <div class="tour-actions">
+              <button id="tour-prev" class="studio-mini-btn" type="button" aria-label="Ambiente anterior">‹</button>
+              <button id="tour-play-pause" class="studio-mini-btn" type="button">⏸ Pausar</button>
+              <button id="tour-next" class="studio-mini-btn" type="button" aria-label="Próximo ambiente">›</button>
+              <button id="tour-exit" class="studio-mini-btn studio-danger-btn" type="button">Sair</button>
+            </div>
+          </div>
+
+          <!-- Edição de objeto ou superfície clicada no 3D -->
           <div id="studio-selection-pill" class="studio-selection-pill" hidden>
             <div class="studio-sel-head">
               <div>
@@ -212,50 +220,26 @@
             <div id="studio-sel-swatches" class="studio-sel-swatches"></div>
           </div>
 
+          <!-- Dock de personalização (visível apenas quando Personalizar está ativo) -->
           <div id="studio-dock" class="studio-dock" hidden>
-            <div id="studio-chips" class="studio-chips" aria-label="Sugestões rápidas de personalização"></div>
+            <div id="studio-chips" class="studio-chips" aria-label="Sugestões rápidas"></div>
             <form id="studio-prompt-form" class="studio-prompt-bar">
-              <label class="studio-scope-wrap" title="Escolher escopo (casa inteira ou ambiente)">
+              <label class="studio-scope-wrap" title="Escolher ambiente alvo">
                 <span class="studio-scope-plus" aria-hidden="true">+</span>
                 <select id="studio-scope" aria-label="Ambiente alvo"></select>
               </label>
-              <input id="studio-prompt-input" type="text" autocomplete="off" placeholder="Personalizar a casa inteira... (ex: paredes verde sálvia e piso nogueira)">
-              <button id="studio-voice-btn" type="button" class="studio-icon-btn" aria-pressed="false" title="Falar comando em português" aria-label="Comando por voz">🎙</button>
-              <button type="submit" class="studio-send-btn" title="Aplicar personalização" aria-label="Aplicar">↑</button>
+              <input id="studio-prompt-input" type="text" autocomplete="off" placeholder="Ex.: paredes verde sálvia e piso nogueira">
+              <button id="studio-voice-btn" type="button" class="studio-icon-btn" aria-pressed="false" title="Comando por voz" aria-label="Comando por voz">🎙</button>
+              <button type="submit" class="studio-send-btn" title="Aplicar" aria-label="Aplicar">↑</button>
             </form>
           </div>
 
-          <div id="film-hud" class="film-hud" hidden>
-            <div class="film-counter-card">
-              <span id="film-stage-dot" class="film-stage-dot" aria-hidden="true"></span>
-              <div>
-                <p id="film-phase-label">Etapa 1/6</p>
-                <strong id="film-stage-badge">Terreno &amp; Base</strong>
-              </div>
-              <span id="film-part-counter" class="film-part-counter">0 / 0 peças</span>
-            </div>
-            <div class="film-controls-bar">
-              <button id="film-play-pause" class="studio-mini-btn" type="button">⏸ Pausar</button>
-              <button id="film-restart" class="studio-mini-btn" type="button" title="Reiniciar construção sobre a planta">↺</button>
-              <input id="film-scrubber" class="film-scrubber" type="range" min="0" max="1000" step="1" value="0" aria-label="Linha do tempo da construção">
-              <button id="film-jump-wave" class="studio-mini-btn" type="button" title="Ir para a onda de materiais">⚡ Onda</button>
-              <button id="film-jump-tour" class="studio-mini-btn" type="button" title="Ir para o tour interno">🎥 Tour</button>
-              <button id="film-mute" class="studio-mini-btn" type="button" aria-pressed="true" title="Ativar/silenciar foley procedural">🔊 Som</button>
-              <button id="film-exit" class="studio-mini-btn studio-danger-btn" type="button">✕ Sair</button>
-            </div>
-          </div>
-
-          <label class="studio-light-pill" title="Ajustar intensidade de iluminação da cena">
-            <span>Luz</span>
-            <input id="studio-light-slider" type="range" min="45" max="150" step="5" value="100" aria-label="Intensidade da luz">
-            <output id="studio-light-value" for="studio-light-slider">100%</output>
-          </label>
-
+          <!-- Gaveta Lista de Acabamentos e Móveis -->
           <aside id="studio-list-drawer" class="studio-list-drawer" aria-label="Lista de ambientes, acabamentos e móveis" hidden>
             <div class="studio-drawer-head">
               <div>
                 <p>PERSONALIZAÇÃO</p>
-                <h3>Ambientes &amp; Lista</h3>
+                <h3>Ambientes &amp; Acabamentos</h3>
               </div>
               <button id="studio-list-close" class="studio-mini-btn" type="button" aria-label="Fechar lista">×</button>
             </div>
@@ -269,12 +253,8 @@
                 <div id="studio-list-finishes" class="studio-finish-list"></div>
               </section>
               <section>
-                <h4>Móveis personalizados</h4>
+                <h4>Móveis inseridos</h4>
                 <div id="studio-list-furniture" class="studio-finish-list"></div>
-              </section>
-              <section>
-                <h4>Raio-X da Cena (Etapas &amp; Geometria)</h4>
-                <div id="studio-scene-xray" class="studio-xray"></div>
               </section>
             </div>
             <div class="studio-drawer-foot">
@@ -302,8 +282,8 @@
 
           <div id="navigation-help" class="navigation-help">
             <span>
-              <span class="mouse-help"><strong>Girar</strong> Arraste · <strong>Zoom</strong> Role · <strong>Deslocar</strong> Arraste com o botão direito<br><strong>Mover</strong> WASD e Q/E · <strong>Olhar</strong> Setas</span>
-              <span class="touch-help"><strong>Girar</strong> Arraste · <strong>Zoom</strong> Faça pinça · <strong>Mover</strong> Arraste com dois dedos</span>
+              <span class="mouse-help"><strong>Girar</strong> Arraste · <strong>Zoom</strong> Role · <strong>Entrar</strong> Escolha um cômodo ao lado</span>
+              <span class="touch-help"><strong>Girar</strong> Arraste · <strong>Zoom</strong> Pinça · <strong>Entrar</strong> Toque em um cômodo</span>
             </span>
           </div>
           <p id="view-status" class="sr-only" aria-live="polite"></p>
@@ -311,69 +291,13 @@
       </div>
     </div>
 
-    <aside class="sidebar" aria-label="Pavimentos e câmeras">
-      <section class="panel floors" aria-labelledby="floor-heading">
-        <div class="wall-options navigation-options" role="group" aria-label="Modo de navegação">
-          <button class="segment-button" data-navigation="free" type="button" aria-pressed="true" disabled>Drone</button>
-          <button class="segment-button" data-navigation="orbit" type="button" aria-pressed="false" disabled>Girar</button>
+    <aside class="sidebar" aria-label="Cômodos e opções">
+      <section class="panel cameras" aria-labelledby="camera-heading">
+        <div class="panel-head">
+          <h2 id="camera-heading">Cômodos</h2>
+          <span class="panel-sub">Clique para navegar e girar 360°</span>
         </div>
-        <h2 id="floor-heading">Pavimentos</h2>
-        <div class="floor-options" role="group" aria-label="Pavimentos visíveis">
-          <button class="segment-button" data-floor="full" type="button" aria-pressed="true" disabled>Casa inteira</button>
-          <button class="segment-button" data-floor="terreo" type="button" aria-pressed="false" disabled>Térreo</button>
-          <button class="segment-button" data-floor="superior" type="button" aria-pressed="false" disabled>Superior</button>
-          <button class="segment-button" data-floor="atico" type="button" aria-pressed="false" hidden>Ático</button>
-        </div>
-        <label class="roof-toggle">
-          <span>Mostrar telhado</span>
-          <input id="roof" type="checkbox" role="switch" checked disabled>
-          <span class="switch" aria-hidden="true"></span>
-        </label>
-        <label class="roof-toggle" id="ceiling-toggle-wrap" hidden>
-          <span>Luminárias do térreo</span>
-          <input id="ceiling-lights" type="checkbox" role="switch" checked>
-          <span class="switch" aria-hidden="true"></span>
-        </label>
-        <div id="wall-controls" class="wall-controls" hidden>
-          <h3 id="wall-heading">Paredes externas</h3>
-          <div class="wall-options" role="group" aria-labelledby="wall-heading">
-            <button class="segment-button" data-walls="solid" type="button" aria-pressed="true">Sólidas</button>
-            <button class="segment-button" data-walls="glass" type="button" aria-pressed="false">Vidro</button>
-            <button class="segment-button" data-walls="hidden" type="button" aria-pressed="false">Ocultas</button>
-          </div>
-        </div>
-        <div id="parking-controls" class="wall-controls">
-          <h3 id="parking-heading">Estacionamento (ARQ01/03)</h3>
-          <label class="roof-toggle">
-            <span>Vagas e cotas das plantas</span>
-            <input id="parking-guides" type="checkbox" role="switch" checked>
-            <span class="switch" aria-hidden="true"></span>
-          </label>
-          <label class="roof-toggle">
-            <span>Carros estacionados (2)</span>
-            <input id="parking-car" type="checkbox" role="switch" checked>
-            <span class="switch" aria-hidden="true"></span>
-          </label>
-          <ul id="parking-specs" class="parking-specs">
-            <li><strong>Vaga 1 (garagem):</strong> 2,20 × 4,50 m (vão 2,85 × 3,20 m cob.)</li>
-            <li><strong>Carro 1 (uso máx.):</strong> SUV 4,48 × 1,84 × 1,63 m (folga 2 cm)</li>
-            <li><strong>Vaga 2 (lateral sala):</strong> 2,00 × 2,50 m lote (3,25 m faixa rua)</li>
-            <li><strong>Sandero 1.0 2018:</strong> 4,06 × 1,73 × 1,54 m (1,99 m c/ retrov.)</li>
-            <li><strong>Análise Sandero:</strong> Largura cabe (corredor 1,19 m); rodas até 3,28 m, bico avança +1,59 m do lote (+0,84 m da faixa)</li>
-          </ul>
-        </div>
-        <div id="room-variant-controls" class="wall-controls" hidden>
-          <h3 id="room-variant-heading">Quarto dos fundos</h3>
-          <div class="wall-options navigation-options" id="room-variant-options" role="group" aria-labelledby="room-variant-heading"></div>
-        </div>
-        <div id="attic-guides-controls" class="wall-controls" hidden>
-          <label class="roof-toggle">
-            <span>Gabaritos e folgas</span>
-            <input id="attic-guides" type="checkbox" role="switch">
-            <span class="switch" aria-hidden="true"></span>
-          </label>
-          <ul id="attic-clearances" class="attic-clearances" hidden></ul>
-        </div>
+        <div id="presets" class="presets"></div>
       </section>
 
       <section id="network-controls" class="panel" aria-labelledby="network-heading" hidden>
@@ -393,47 +317,124 @@
           <label><input id="net-proposed" type="checkbox" checked> Proposto</label>
           <label><input id="net-highlight-proposed" type="checkbox"> Destacar propostos</label>
         </div>
-        <p id="network-hint" class="network-hint">Clique em um trecho ou ponto para inspecionar diâmetro e origem.</p>
+        <p id="network-hint" class="network-hint">Clique em um trecho para ver detalhes.</p>
       </section>
 
-      <section class="panel cameras" aria-labelledby="camera-heading">
-        <h2 id="camera-heading">Vistas prontas</h2>
-        <div id="presets" class="presets"></div>
+      <section class="panel floors" aria-labelledby="floor-heading">
+        <h2 id="floor-heading">Pavimentos</h2>
+        <div class="floor-options" role="group" aria-label="Pavimentos visíveis">
+          <button class="segment-button" data-floor="full" type="button" aria-pressed="true" disabled>Casa inteira</button>
+          <button class="segment-button" data-floor="terreo" type="button" aria-pressed="false" disabled>Térreo</button>
+          <button class="segment-button" data-floor="superior" type="button" aria-pressed="false" disabled>Superior</button>
+          <button class="segment-button" data-floor="atico" type="button" aria-pressed="false" hidden>Ático</button>
+        </div>
+        <label class="roof-toggle">
+          <span>Mostrar telhado</span>
+          <input id="roof" type="checkbox" role="switch" checked disabled>
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <div class="sub-group nav-mode-group">
+          <span class="sub-label">Modo de câmera</span>
+          <div class="wall-options navigation-options" role="group" aria-label="Modo de navegação">
+            <button class="segment-button" data-navigation="free" type="button" aria-pressed="true" title="Modo Drone: arraste gira, botão direito desloca, WASD voa" disabled>Drone</button>
+            <button class="segment-button" data-navigation="orbit" type="button" aria-pressed="false" title="Modo Órbita: gira em torno do sobrado" disabled>Órbita</button>
+            <button class="segment-button" data-navigation="axis" type="button" aria-pressed="false" title="Modo Eixo: botão esquerdo move (cima, baixo, lados) · bolinha do scroll gira no mesmo eixo" disabled>Eixo</button>
+          </div>
+        </div>
+
+        <div id="room-variant-controls" class="wall-controls" hidden>
+          <h3 id="room-variant-heading">Quarto dos fundos</h3>
+          <div class="wall-options navigation-options" id="room-variant-options" role="group" aria-labelledby="room-variant-heading"></div>
+        </div>
+
+        <details class="sidebar-accordion">
+          <summary>Estilo &amp; Realismo</summary>
+          <div class="accordion-body">
+            <label class="field-row">
+              <span>Estilo pronto</span>
+              <select id="studio-style-select" aria-label="Estilo de decoração" disabled></select>
+            </label>
+            <label class="roof-toggle">
+              <span>Realismo Ultra (UE5)</span>
+              <input id="ultra-quality" type="checkbox" role="switch" checked>
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="field-row">
+              <span>Brilho da luz <output id="studio-light-value" for="studio-light-slider">100%</output></span>
+              <input id="studio-light-slider" type="range" min="45" max="150" step="5" value="100" aria-label="Intensidade da luz">
+            </label>
+            <label class="field-row" id="sun-control">
+              <span>Posição do sol</span>
+              <input id="sun-angle" type="range" min="0" max="360" step="5" value="315" aria-label="Ângulo solar">
+            </label>
+            <div class="inline-actions">
+              <button id="studio-mode-empty" class="studio-mini-btn" type="button" aria-pressed="false" disabled>Modo Vazio</button>
+              <button id="studio-list-toggle" class="studio-mini-btn" type="button" aria-pressed="false" disabled>Lista de acabamentos</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="sidebar-accordion">
+          <summary>Estacionamento (2 vagas)</summary>
+          <div class="accordion-body">
+            <label class="roof-toggle">
+              <span>Vagas e cotas das plantas</span>
+              <input id="parking-guides" type="checkbox" role="switch" checked>
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="roof-toggle">
+              <span>Carros estacionados (2)</span>
+              <input id="parking-car" type="checkbox" role="switch" checked>
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <ul id="parking-specs" class="parking-specs">
+              <li><strong>Vaga 1 (garagem):</strong> 2,20 × 4,50 m · SUV 4,48 × 1,84 m</li>
+              <li><strong>Vaga 2 (lateral):</strong> Sandero 1.0 2018 (4,06 × 1,73 m) — largura livre 1,19 m; rodas até 3,28 m, bico avança +0,84 m da faixa</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="sidebar-accordion">
+          <summary>Mais ferramentas</summary>
+          <div class="accordion-body">
+            <div class="inline-actions">
+              <button id="measure-toggle" class="studio-mini-btn" type="button" aria-pressed="false" disabled>Medir distância</button>
+              <button id="copy-link" class="studio-mini-btn" type="button" disabled>Copiar link</button>
+            </div>
+            <div class="presentation-options compact-seg" role="group" aria-label="Estilo de apresentação">
+              <button class="segment-button" data-presentation="model" type="button" aria-pressed="true">Realista 3D</button>
+              <button class="segment-button" data-presentation="prancha" type="button" aria-pressed="false">Prancha</button>
+            </div>
+            <div id="wall-controls" class="sub-group" hidden>
+              <span class="sub-label">Paredes externas</span>
+              <div class="wall-options" role="group" aria-label="Paredes externas">
+                <button class="segment-button" data-walls="solid" type="button" aria-pressed="true">Sólidas</button>
+                <button class="segment-button" data-walls="glass" type="button" aria-pressed="false">Vidro</button>
+                <button class="segment-button" data-walls="hidden" type="button" aria-pressed="false">Ocultas</button>
+              </div>
+            </div>
+            <label class="roof-toggle" id="ceiling-toggle-wrap" hidden>
+              <span>Luminárias do térreo</span>
+              <input id="ceiling-lights" type="checkbox" role="switch" checked>
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <form class="cut-controls" aria-label="Corte horizontal" hidden>
+              <label><input id="cut-enabled" type="checkbox"> Corte horizontal <output id="cut-value" for="cut-height"></output></label>
+              <input id="cut-height" type="range" min="0.2" max="9.5" step="0.05" value="3.8" aria-label="Altura do corte" disabled>
+            </form>
+            <div id="attic-guides-controls" class="sub-group" hidden>
+              <label class="roof-toggle">
+                <span>Gabaritos do ático</span>
+                <input id="attic-guides" type="checkbox" role="switch">
+                <span class="switch" aria-hidden="true"></span>
+              </label>
+              <ul id="attic-clearances" class="attic-clearances" hidden></ul>
+            </div>
+          </div>
+        </details>
       </section>
     </aside>
   </main>
-
-  <div id="photo-compare-modal" class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title" hidden>
-    <div class="photo-modal-card">
-      <div class="photo-modal-head">
-        <div>
-          <p class="photo-modal-kicker">COMPARADOR VISUAL</p>
-          <h2 id="photo-modal-title">Vista 3D vs Foto &amp; Render</h2>
-        </div>
-        <div class="photo-modal-controls">
-          <select id="photo-room-select" aria-label="Ambiente da foto"></select>
-          <div class="presentation-options" role="group" aria-label="Fonte de comparação">
-            <button class="segment-button" data-photo-source="atual" type="button" aria-pressed="true">Render Atual</button>
-            <button class="segment-button" data-photo-source="industrial" type="button" aria-pressed="false">Render Industrial</button>
-            <button class="segment-button" data-photo-source="real" type="button" aria-pressed="false">Foto Real</button>
-          </div>
-          <button id="photo-modal-download" class="button tool-button" type="button">Baixar PNG</button>
-          <button id="photo-modal-close" class="button tool-button" type="button">Fechar</button>
-        </div>
-      </div>
-      <div id="photo-compare-stage" class="photo-compare-stage">
-        <img id="photo-img-ref" alt="Render ou foto de referência do ambiente">
-        <div id="photo-compare-clip" class="photo-compare-clip">
-          <img id="photo-img-3d" alt="Captura atual do modelo 3D personalizado">
-        </div>
-        <div id="photo-compare-divider" class="photo-compare-divider" aria-hidden="true">
-          <span>⇆</span>
-        </div>
-        <span class="photo-tag photo-tag-left">Modelo 3D ao vivo</span>
-        <span id="photo-ref-label" class="photo-tag photo-tag-right">Render fotorrealista</span>
-      </div>
-      <p class="photo-modal-hint">Arraste horizontalmente sobre a imagem para comparar o seu modelo 3D personalizado com o render fotorrealista ou a foto real da casa.</p>
-    </div>
-  </div>
 </body>
 </html>

@@ -2,17 +2,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createSheetStyle } from './prancha.js?v=20261124v13';
-import { createPlan, floorElevation } from './planta.js?v=20261124v13';
-import { createPersonalizer } from './personalizador.js?v=20261124v13';
-import { createFilmStudio } from './filme.js?v=20261124v13';
+import { createSheetStyle } from './prancha.js?v=20261125v19';
+import { createPlan, floorElevation } from './planta.js?v=20261125v19';
+import { createPersonalizer } from './personalizador.js?v=20261125v19';
+import { createRealismEngine } from './realismo.js?v=20261125v19';
+import { createStoryAndTour } from './storytelling.js?v=20261125v19';
 
-const ASSET_VERSION = '20261124v13';
+const ASSET_VERSION = '20261125v19';
 
 const canvas = document.querySelector('#canvas');
 const modelSelect = document.querySelector('#model-version');
-const exportPng = document.querySelector('#export-png');
 const copyLink = document.querySelector('#copy-link');
 const parameters = new URLSearchParams(window.location.search);
 const validVariants = ['atual', 'atico', 'estrutural', 'industrial'];
@@ -27,6 +26,7 @@ const ceilingLights = document.querySelector('#ceiling-lights');
 const loading = document.querySelector('#loading');
 const progress = document.querySelector('#loading-progress');
 const title = document.querySelector('#view-title');
+const roomHint = document.querySelector('#room-hint');
 const floorButtons = [...document.querySelectorAll('[data-floor]')];
 const wallButtons = [...document.querySelectorAll('[data-walls]')];
 const networkInputs = [...document.querySelectorAll('[data-network]')];
@@ -37,28 +37,23 @@ const netHighlightProp = document.querySelector('#net-highlight-proposed');
 const navigationButtons = [...document.querySelectorAll('[data-navigation]')];
 const presentationButtons = [...document.querySelectorAll('[data-presentation]')];
 const arrangementButtons = [...document.querySelectorAll('[data-arrangement][type="button"]')];
-const orientationButtons = [...document.querySelectorAll('[data-orientation]')];
 const lightingButtons = [...document.querySelectorAll('[data-lighting]')];
-const walkButton = document.querySelector('#view-mode-walk');
-const clayButton = document.querySelector('#studio-mode-clay');
-const filmButton = document.querySelector('#studio-mode-film');
-const toneMappingButton = document.querySelector('#tone-mapping-toggle');
-const sceneXrayEl = document.querySelector('#studio-scene-xray');
+const ultraQualityInput = document.querySelector('#ultra-quality');
 const studioActionControls = [
-  walkButton,
-  clayButton,
-  filmButton,
+  document.querySelector('#mode-tour'),
+  document.querySelector('#story-toggle'),
   document.querySelector('#studio-mode-renovate'),
   document.querySelector('#studio-mode-empty'),
-  document.querySelector('#studio-mode-photo'),
   document.querySelector('#studio-style-select'),
   document.querySelector('#studio-list-toggle'),
 ].filter(Boolean);
 const sunControl = document.querySelector('#sun-control');
 const sunAngle = document.querySelector('#sun-angle');
 const measureToggle = document.querySelector('#measure-toggle');
+const measureBar = document.querySelector('#measure-bar');
 const measureReadout = document.querySelector('#measure-readout');
 const measureClear = document.querySelector('#measure-clear');
+const measureExit = document.querySelector('#measure-exit');
 const cutEnabled = document.querySelector('#cut-enabled');
 const cutHeight = document.querySelector('#cut-height');
 const cutValue = document.querySelector('#cut-value');
@@ -67,7 +62,6 @@ const overview = document.querySelector('#overview');
 const recenter = document.querySelector('#recenter');
 const zoomIn = document.querySelector('#zoom-in');
 const zoomOut = document.querySelector('#zoom-out');
-const movementPad = document.querySelector('#movement-pad');
 const roomVariantControls = document.querySelector('#room-variant-controls');
 const roomVariantOptions = document.querySelector('#room-variant-options');
 const atticGuidesControls = document.querySelector('#attic-guides-controls');
@@ -171,60 +165,42 @@ async function start() {
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
-  const environment = new RoomEnvironment();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(environment, 0.035).texture;
-  scene.environmentIntensity = 0.63;
-  environment.dispose();
-  pmrem.dispose();
 
-  const sky = new THREE.HemisphereLight(0xfff8e9, 0xb1bac0, 1.5);
-  const sun = new THREE.DirectionalLight(0xffead3, 2.05);
+  const sky = new THREE.HemisphereLight(0xfff9ee, 0x9d9688, 1.32);
+  const sun = new THREE.DirectionalLight(0xfff0db, 2.45);
   sun.position.set(-9, 17, 9);
   sun.target.position.set(3.2, 1.5, -4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
-  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 13, bottom: -13, near: 0.1, far: 42 });
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.normalBias = 0.025;
-  sun.shadow.bias = -0.0002;
-  const fill = new THREE.DirectionalLight(0xe3ecff, 0.65);
+  const fill = new THREE.DirectionalLight(0xdbe8ff, 0.62);
   fill.position.set(6, 6, -10);
   scene.add(sky, sun, sun.target, fill);
 
-  // Luzes quentes internas ativadas no modo Noite.
-  const nightLightsGroup = new THREE.Group();
-  const interiorPoints = [
-    [1.65, 2.25, -1.8, 3.8],
-    [1.65, 2.25, -4.5, 4.2],
-    [1.65, 2.35, -8.5, 4.0],
-    [4.9, 2.25, -5.6, 3.5],
-    [1.7, 4.95, -1.2, 3.6],
-    [4.85, 4.95, -0.5, 3.2],
-    [4.85, 4.95, -5.6, 3.2],
-  ];
-  for (const [lx, ly, lz, intensity] of interiorPoints) {
-    const pt = new THREE.PointLight(0xffcf94, intensity, 8.5, 1.6);
-    pt.position.set(lx, ly, lz);
-    nightLightsGroup.add(pt);
-  }
-  nightLightsGroup.visible = false;
-  scene.add(nightLightsGroup);
-
-  const perspective = new THREE.PerspectiveCamera(39, 1, 0.025, 145);
-  const axonometric = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.025, 145);
+  const perspective = new THREE.PerspectiveCamera(39, 1, 0.025, 260);
+  const axonometric = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.025, 260);
   let camera = perspective;
   let aspect = 1;
   let sheetHalfHeight = 1;
+  let inRoomMode = false;
+
+  const realism = createRealismEngine({
+    renderer,
+    scene,
+    getCamera: () => camera,
+    sun,
+    skyLight: sky,
+    fillLight: fill,
+  });
+
   const controls = new OrbitControls(camera, canvas);
   controls.zoomToCursor = true;
   controls.zoomSpeed = 0.9;
+  controls.rotateSpeed = 0.85;
   controls.enabled = false;
   controls.enableDamping = true;
   controls.dampingFactor = 0.105;
@@ -232,6 +208,52 @@ async function start() {
   controls.maxDistance = 90;
   controls.minZoom = 0.25;
   controls.maxZoom = 16;
+
+  function updateNavigationHelpText() {
+    const mouseHelp = document.querySelector('#navigation-help .mouse-help');
+    if (navigation === 'axis') {
+      if (mouseHelp) {
+        mouseHelp.innerHTML = '<strong>Mover (cima/baixo/lados)</strong> Arraste botão esquerdo · <strong>Girar no eixo</strong> Aperte a bolinha do scroll · <strong>Zoom</strong> Role';
+      }
+      if (roomHint) {
+        roomHint.textContent = 'Botão esquerdo move (cima/baixo/lados) · Bolinha gira 360° no mesmo eixo';
+      }
+    } else {
+      if (mouseHelp) {
+        mouseHelp.innerHTML = '<strong>Girar</strong> Arraste · <strong>Zoom</strong> Role · <strong>Entrar</strong> Escolha um cômodo ao lado';
+      }
+      if (roomHint) {
+        roomHint.textContent = 'Arraste para girar 360° dentro do cômodo';
+      }
+    }
+  }
+
+  function setInsideRoomMode(active) {
+    inRoomMode = Boolean(active);
+    if (navigation === 'axis') {
+      controls.rotateSpeed = 0.85;
+      controls.minDistance = 0.25;
+      controls.maxDistance = 90;
+      controls.zoomToCursor = false;
+      controls.enablePan = true;
+      controls.screenSpacePanning = true;
+    } else if (inRoomMode) {
+      controls.rotateSpeed = -0.42;
+      controls.minDistance = 0.05;
+      controls.maxDistance = 3.5;
+      controls.zoomToCursor = false;
+      controls.enablePan = false;
+    } else {
+      controls.rotateSpeed = 0.85;
+      controls.minDistance = 0.18;
+      controls.maxDistance = 90;
+      controls.zoomToCursor = true;
+      controls.enablePan = true;
+    }
+    updateNavigationHelpText();
+    if (roomHint) roomHint.hidden = !inRoomMode;
+    document.body.dataset.inRoom = inRoomMode ? 'true' : 'false';
+  }
 
   const heldKeys = new Map();
   const heldPointers = new Map();
@@ -246,7 +268,11 @@ async function start() {
       framePending = false;
       updateMotion(now);
       if (controls.enabled) controls.update();
-      renderer.render(scene, camera);
+      realism.render({
+        isPrancha: presentation === 'prancha',
+        isCut: cutEnabled.checked,
+        isEstrutural: variant === 'estrutural',
+      });
       if (plan && arrangement !== '3d') {
         camera.getWorldDirection(camDir);
         plan.setCameraPose({ x: camera.position.x, z: camera.position.z, dx: camDir.x, dz: camDir.z });
@@ -262,10 +288,9 @@ async function start() {
   let wallMode = ['solid', 'glass', 'hidden'].includes(parameters.get('paredes')) ? parameters.get('paredes') : 'glass';
   let navigation = parameters.get('vista') === 'prancha' ? 'orbit' : 'free';
   let lightingMode = ['day', 'dusk', 'night'].includes(parameters.get('luz')) ? parameters.get('luz') : 'day';
-  let toneMappingMode = 'agx'; // 'agx' | 'neutral' (Khronos PBR Neutral)
   let studioLightFactor = 1.0;
   let studio = null;
-  let film = null;
+  let storyAndTour = null;
   let activePreset = null;
   let orientation = 'isometric';
   let modelReady = false;
@@ -322,15 +347,16 @@ async function start() {
 
   function updateMeasureReadout(stats) {
     if (!stats) {
-      measureReadout.hidden = true;
-      measureClear.hidden = true;
+      if (measureReadout) measureReadout.textContent = 'Clique em dois pontos no 3D ou na planta';
+      if (measureClear) measureClear.hidden = true;
       return;
     }
-    measureReadout.textContent = stats.vert > 0.01
-      ? `d ${cutFormat.format(stats.total)} m · Δxy ${cutFormat.format(stats.horiz)} m · Δh ${cutFormat.format(stats.vert)} m`
-      : `d ${cutFormat.format(stats.total)} m`;
-    measureReadout.hidden = false;
-    measureClear.hidden = false;
+    if (measureReadout) {
+      measureReadout.textContent = stats.vert > 0.01
+        ? `d ${cutFormat.format(stats.total)} m · Δxy ${cutFormat.format(stats.horiz)} m · Δh ${cutFormat.format(stats.vert)} m`
+        : `d ${cutFormat.format(stats.total)} m`;
+    }
+    if (measureClear) measureClear.hidden = false;
   }
 
   function rebuildMeasure3D() {
@@ -375,111 +401,37 @@ async function start() {
     measuring = active;
     measureToggle.setAttribute('aria-pressed', String(active));
     canvas.toggleAttribute('data-measuring', active);
+    if (measureBar) measureBar.hidden = !active;
     if (!active) clearMeasure();
+    else updateMeasureReadout(null);
     plan?.setMeasuring(active);
     if (active) showToast('Trena ativa: clique em dois pontos no 3D ou na planta');
   }
 
-  function applyToneMapping() {
-    const isNeutral = toneMappingMode === 'neutral';
-    renderer.toneMapping = isNeutral && THREE.NeutralToneMapping
-      ? THREE.NeutralToneMapping
-      : THREE.AgXToneMapping;
-    if (toneMappingButton) {
-      toneMappingButton.textContent = isNeutral ? 'PBR Neutral' : 'AgX';
-      toneMappingButton.setAttribute('aria-pressed', String(isNeutral));
-    }
-    requestFrame();
-  }
-
-  function applyLighting() {
+  let envDebounceTimer = null;
+  function applyLighting({ immediate = true } = {}) {
     document.body.dataset.lighting = lightingMode;
-    const isNight = lightingMode === 'night';
-    const isDusk = lightingMode === 'dusk';
-    const lf = THREE.MathUtils.clamp(studioLightFactor, 0.45, 1.5);
     for (const button of lightingButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.lighting === lightingMode));
     }
-    sunControl.hidden = isNight;
-    if (isNight) {
-      sky.color.setHex(0x283a52);
-      sky.groundColor.setHex(0x10151c);
-      sky.intensity = 0.48 * lf;
-      sun.color.setHex(0x7ca2d6);
-      sun.intensity = 0.45 * lf;
-      sun.position.set(8, 15, -9);
-      fill.intensity = 0.18 * lf;
-      scene.environmentIntensity = 0.18 * lf;
-      renderer.toneMappingExposure = 1.05 * Math.sqrt(lf);
-      nightLightsGroup.visible = true;
-      for (const pt of nightLightsGroup.children) pt.intensity = 3.8;
-    } else if (isDusk) {
-      // Look Crepúsculo / Pôr do sol (Step 7 Nyxera0x: sol baixo quente + céu azulado + luzes internas a meia força)
-      const rad = THREE.MathUtils.degToRad(Number(sunAngle.value));
-      sky.color.setHex(0x6e8cb8);
-      sky.groundColor.setHex(0x2e2933);
-      sky.intensity = 0.88 * lf;
-      sun.color.setHex(0xff9c54);
-      sun.intensity = 2.35 * lf;
-      sun.position.set(3.2 + Math.cos(rad) * 18, 5.2, -4 + Math.sin(rad) * 18);
-      fill.color.setHex(0x7d9fd1);
-      fill.intensity = 0.42 * lf;
-      scene.environmentIntensity = 0.38 * lf;
-      renderer.toneMappingExposure = 1.10 * Math.sqrt(lf);
-      nightLightsGroup.visible = true;
-      for (const pt of nightLightsGroup.children) pt.intensity = 2.2;
-    } else {
-      const rad = THREE.MathUtils.degToRad(Number(sunAngle.value));
-      sky.color.setHex(0xfff8e9);
-      sky.groundColor.setHex(0xb1bac0);
-      sky.intensity = 1.5 * lf;
-      sun.color.setHex(0xffead3);
-      sun.intensity = 2.05 * lf;
-      sun.position.set(3.2 + Math.cos(rad) * 14, 17, -4 + Math.sin(rad) * 14);
-      fill.color.setHex(0xe3ecff);
-      fill.intensity = 0.65 * lf;
-      scene.environmentIntensity = 0.63 * lf;
-      renderer.toneMappingExposure = 1.12 * Math.sqrt(lf);
-      nightLightsGroup.visible = false;
-    }
-    applyToneMapping();
-    renderer.shadowMap.needsUpdate = true;
-    requestFrame();
-  }
+    if (sunControl) sunControl.hidden = lightingMode === 'night';
+    renderer.toneMapping = lightingMode === 'dusk' && THREE.NeutralToneMapping
+      ? THREE.NeutralToneMapping
+      : THREE.AgXToneMapping;
 
-  function renderSceneXray(stats) {
-    if (!sceneXrayEl) return;
-    if (!stats) { sceneXrayEl.innerHTML = ''; return; }
-    const fmt = new Intl.NumberFormat('pt-BR');
-    const maxStageMeshes = Math.max(1, ...stats.stages.map((s) => s.meshes));
-    const stageRows = stats.stages
-      .filter((s) => s.meshes > 0)
-      .map((s) => {
-        const pct = Math.max(6, Math.round((s.meshes / maxStageMeshes) * 100));
-        return `
-          <div class="xray-stage-row">
-            <div class="xray-stage-head">
-              <span><i class="xray-dot" style="background:${s.color}"></i>${s.label}</span>
-              <small>${s.meshes} peças · ${fmt.format(s.triangles)} tri</small>
-            </div>
-            <div class="xray-bar"><span style="width:${pct}%;background:${s.color}"></span></div>
-          </div>`;
-      }).join('');
-    const heavyRows = stats.heaviest
-      .map((h) => `<li><span>${h.material || h.name}</span><small>${fmt.format(h.triangles)} tri</small></li>`)
-      .join('');
-    sceneXrayEl.innerHTML = `
-      <div class="xray-summary">
-        <div><strong>${fmt.format(stats.totalMeshes)}</strong><span>Malhas</span></div>
-        <div><strong>${fmt.format(stats.totalTriangles)}</strong><span>Triângulos</span></div>
-        <div><strong>${fmt.format(stats.totalMaterials)}</strong><span>Materiais</span></div>
-      </div>
-      <div class="xray-stages">${stageRows}</div>
-      <details class="xray-heavy">
-        <summary>Maiores malhas por polígonos (VRAM)</summary>
-        <ul>${heavyRows}</ul>
-      </details>
-    `;
+    const run = () => {
+      realism.updateEnvironment({
+        lightingMode,
+        sunAngleDeg: Number(sunAngle?.value ?? 315),
+        lightFactor: studioLightFactor,
+        isPrancha: presentation === 'prancha',
+      });
+      renderer.shadowMap.needsUpdate = true;
+      requestFrame();
+    };
+    clearTimeout(envDebounceTimer);
+    if (immediate) run();
+    else envDebounceTimer = setTimeout(run, 55);
   }
 
   function updateLegend() {
@@ -1096,7 +1048,38 @@ async function start() {
     requestFrame();
   }
 
-  function frameActiveView() {
+  function computeFloorFraming(targetFloor = floor) {
+    const view = floorViews[targetFloor] ?? floorViews.full;
+    const bounds = new THREE.Box3();
+    for (const key of view.layers) {
+      const layer = layers.get(key);
+      if (layer?.node.visible) bounds.union(layer.box);
+    }
+    if (bounds.isEmpty()) return null;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const direction = new THREE.Vector3(...(orientationDirections[orientation] ?? (
+      camera.isOrthographicCamera && targetFloor === 'full' ? [0.85, 0.93, 1] : view.direction
+    ))).normalize();
+    const rightVec = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
+    const upVec = new THREE.Vector3().crossVectors(direction, rightVec);
+    const vertical = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
+    const fitScale = camera.isOrthographicCamera ? 0.76 : 0.83;
+    let distance = 0;
+    let halfHeight = 0;
+    for (const x of [bounds.min.x, bounds.max.x]) {
+      for (const y of [bounds.min.y, bounds.max.y]) {
+        for (const z of [bounds.min.z, bounds.max.z]) {
+          const corner = new THREE.Vector3(x, y, z).sub(center);
+          const fit = Math.max(Math.abs(corner.dot(rightVec)) / aspect, Math.abs(corner.dot(upVec)));
+          halfHeight = Math.max(halfHeight, fit / fitScale);
+          distance = Math.max(distance, corner.dot(direction) + fit / (vertical * fitScale));
+        }
+      }
+    }
+    return { position: center.clone().addScaledVector(direction, distance), target: center, halfHeight };
+  }
+
+  function frameActiveView({ animate = false, durationMs = 1700, onComplete = null } = {}) {
     const nextCamera = usesAxonometry() ? axonometric : perspective;
     if (camera !== nextCamera) {
       controls.enableDamping = false;
@@ -1109,44 +1092,40 @@ async function start() {
     document.querySelector('#sheet-projection').textContent =
       camera.isOrthographicCamera ? 'Axonometria' : 'Perspectiva';
     updateProjection();
+
     if (activePreset) {
-      setCamera(new THREE.Vector3(...activePreset.position), new THREE.Vector3(...activePreset.target));
+      const destPos = new THREE.Vector3(...activePreset.position);
+      const destTgt = new THREE.Vector3(...activePreset.target);
+      const isInterior = activePreset.section !== 'Exterior';
+      if (animate && storyAndTour && !camera.isOrthographicCamera) {
+        storyAndTour.flyTo(destPos, destTgt, { durationMs, insideRoom: isInterior, onComplete });
+      } else {
+        setInsideRoomMode(isInterior);
+        if (isInterior) {
+          const dir = destTgt.clone().sub(destPos).normalize();
+          setCamera(destPos, destPos.clone().addScaledVector(dir, 0.18));
+        } else {
+          setCamera(destPos, destTgt);
+        }
+        onComplete?.();
+      }
       return;
     }
 
-    const view = floorViews[floor] ?? floorViews.full;
-    const bounds = new THREE.Box3();
-    for (const key of view.layers) {
-      const layer = layers.get(key);
-      if (layer?.node.visible) bounds.union(layer.box);
-    }
-    if (bounds.isEmpty()) return;
-    const center = bounds.getCenter(new THREE.Vector3());
-    const direction = new THREE.Vector3(...(orientationDirections[orientation] ?? (
-      camera.isOrthographicCamera && floor === 'full' ? [0.85, 0.93, 1] : view.direction
-    ))).normalize();
-    const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
-    const up = new THREE.Vector3().crossVectors(direction, right);
-    const vertical = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
-    const fitScale = camera.isOrthographicCamera ? 0.76 : 0.83;
-    let distance = 0;
-    let halfHeight = 0;
-    for (const x of [bounds.min.x, bounds.max.x]) {
-      for (const y of [bounds.min.y, bounds.max.y]) {
-        for (const z of [bounds.min.z, bounds.max.z]) {
-          const corner = new THREE.Vector3(x, y, z).sub(center);
-          const fit = Math.max(Math.abs(corner.dot(right)) / aspect, Math.abs(corner.dot(up)));
-          halfHeight = Math.max(halfHeight, fit / fitScale);
-          distance = Math.max(distance, corner.dot(direction) + fit / (vertical * fitScale));
-        }
-      }
-    }
+    const framing = computeFloorFraming(floor);
+    if (!framing) return;
     if (camera.isOrthographicCamera) {
-      sheetHalfHeight = halfHeight;
+      sheetHalfHeight = framing.halfHeight;
       camera.zoom = 1;
       updateProjection();
     }
-    setCamera(center.clone().addScaledVector(direction, distance), center);
+    if (animate && storyAndTour && !camera.isOrthographicCamera) {
+      storyAndTour.flyTo(framing.position, framing.target, { durationMs, insideRoom: false, onComplete });
+    } else {
+      setInsideRoomMode(false);
+      setCamera(framing.position, framing.target);
+      onComplete?.();
+    }
   }
 
   function setRoomVariant(nextVariant) {
@@ -1214,7 +1193,7 @@ async function start() {
     requestFrame();
   }
 
-  function selectView(nextFloor, preset = null, { reframe = true } = {}) {
+  function selectView(nextFloor, preset = null, { reframe = true, animate = false, durationMs = 1800, onComplete = null } = {}) {
     floor = layers.has(nextFloor) || nextFloor === 'full' ? nextFloor : 'full';
     activePreset = preset;
     orientation = 'isometric';
@@ -1230,7 +1209,16 @@ async function start() {
     cutHeight.value = floorBox ? (floorElevation[floor] ?? 0) + 1.1 : 3.8;
     updateCut();
     updateView();
-    if (reframe) frameActiveView();
+    if (reframe) frameActiveView({ animate, durationMs, onComplete });
+  }
+
+  function resetToStart({ durationMs = 1500, onComplete = null } = {}) {
+    roofPreferred = initialRoof;
+    wallMode = 'glass';
+    cutEnabled.checked = false;
+    clearInspection();
+    setInsideRoomMode(false);
+    selectView('full', null, { reframe: true, animate: true, durationMs, onComplete });
   }
 
   function updateCut() {
@@ -1302,11 +1290,12 @@ async function start() {
       arrow.textContent = '↗';
       button.append(preset.label, arrow);
       button.addEventListener('click', () => {
+        storyAndTour?.stopTour({ silent: true });
         if (arrangement === 'planta') {
           setArrangement('dupla');
           replaceParameter('arranjo', 'dupla');
         }
-        selectView('full', preset);
+        selectView('full', preset, { animate: true, durationMs: 2000 });
         if (viewport.getBoundingClientRect().bottom < 180) viewport.scrollIntoView({ block: 'start' });
       });
       sections.get(preset.section).append(button);
@@ -1320,6 +1309,7 @@ async function start() {
     const previousAspect = aspect;
     aspect = clientWidth / clientHeight;
     renderer.setSize(clientWidth, clientHeight, false);
+    realism.setSize(clientWidth, clientHeight);
     updateProjection();
     if (modelReady && !activePreset && Math.abs(previousAspect - aspect) > 0.12) {
       frameActiveView();
@@ -1332,6 +1322,12 @@ async function start() {
   function zoom(factor) {
     if (camera.isOrthographicCamera) {
       camera.zoom = THREE.MathUtils.clamp(camera.zoom / factor, controls.minZoom, controls.maxZoom);
+      camera.updateProjectionMatrix();
+      requestFrame();
+      return;
+    }
+    if (inRoomMode) {
+      camera.fov = THREE.MathUtils.clamp(camera.fov * factor, 32, 82);
       camera.updateProjectionMatrix();
       requestFrame();
       return;
@@ -1400,15 +1396,31 @@ async function start() {
   }
 
   function updateMovementPadVisibility() {
-    const isOverview = floor === 'full' && !activePreset;
-    movementPad.hidden = navigation !== 'free' || isOverview;
+    // Pad direcional removido para manter a interface limpa.
   }
 
   function setNavigation(mode) {
     navigation = mode;
     stopMotion();
-    const free = mode === 'free';
+    const isAxis = mode === 'axis';
+    const free = mode === 'free' || isAxis;
     controls.maxPolarAngle = free ? Math.PI : Math.PI * 0.92;
+    if (isAxis) {
+      controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: null, RIGHT: THREE.MOUSE.DOLLY };
+      controls.screenSpacePanning = true;
+      controls.panSpeed = 1.15;
+      controls.enablePan = true;
+      // Garante distância confortável do alvo para que o arrasto esquerdo (cima/baixo/lados) tenha velocidade natural mesmo dentro dos cômodos.
+      if (controls.getDistance() < 1.8) {
+        camera.getWorldDirection(heading);
+        controls.target.copy(camera.position).addScaledVector(heading, 2.2);
+      }
+    } else {
+      controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+      controls.panSpeed = 1.0;
+    }
+    document.body.dataset.navigation = mode;
+    setInsideRoomMode(inRoomMode);
     if (camera.isOrthographicCamera !== usesAxonometry()) frameActiveView();
     else setCamera(camera.position.clone(), controls.target.clone());
     updateMovementPadVisibility();
@@ -1418,6 +1430,7 @@ async function start() {
   }
 
   let clickStart = null;
+  let axisSpin = null;
   const sceneRay = new THREE.Raycaster();
   const pointerInScene = new THREE.Vector2();
 
@@ -1446,19 +1459,57 @@ async function start() {
     const rect = canvas.getBoundingClientRect();
     focusSurface(2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height);
   });
+  // Impede o ícone de auto-scroll do navegador ao pressionar a bolinha do scroll no modo Eixo.
+  canvas.addEventListener('mousedown', (event) => {
+    if (event.button === 1 && navigation === 'axis') event.preventDefault();
+  });
+  canvas.addEventListener('auxclick', (event) => {
+    if (event.button === 1 && navigation === 'axis') event.preventDefault();
+  });
   canvas.addEventListener('pointerdown', (event) => {
+    if (event.button === 1 && navigation === 'axis') {
+      event.preventDefault();
+      canvas.focus({ preventScroll: true });
+      canvas.setPointerCapture(event.pointerId);
+      storyAndTour?.pauseTourOnDrag();
+      axisSpin = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY };
+      controls.enableDamping = false;
+      return;
+    }
     if (event.isPrimary && event.button === 0) {
       canvas.focus({ preventScroll: true });
       clickStart = [event.clientX, event.clientY];
-      film?.pauseCameraOnUserDrag();
+      storyAndTour?.pauseTourOnDrag();
     }
   });
-  canvas.addEventListener('pointercancel', () => { clickStart = null; });
+  function stopAxisSpin(pointerId) {
+    if (!axisSpin || (pointerId !== undefined && axisSpin.pointerId !== pointerId)) return;
+    axisSpin = null;
+    controls.enableDamping = true;
+  }
+  canvas.addEventListener('pointercancel', (event) => {
+    clickStart = null;
+    stopAxisSpin(event.pointerId);
+  });
+  canvas.addEventListener('lostpointercapture', (event) => stopAxisSpin(event.pointerId));
   canvas.addEventListener('pointermove', (event) => {
+    if (axisSpin && event.pointerId === axisSpin.pointerId) {
+      const dx = event.clientX - axisSpin.lastX;
+      const dy = event.clientY - axisSpin.lastY;
+      axisSpin.lastX = event.clientX;
+      axisSpin.lastY = event.clientY;
+      // Gira estritamente no mesmo eixo (posição da câmera fixa; apenas yaw/pitch mudam).
+      look(-dx * 0.0045, -dy * 0.0045);
+      return;
+    }
     if (event.isPrimary && clickStart &&
         Math.hypot(event.clientX - clickStart[0], event.clientY - clickStart[1]) > 5) clickStart = null;
   });
   canvas.addEventListener('pointerup', (event) => {
+    if (axisSpin && event.pointerId === axisSpin.pointerId) {
+      stopAxisSpin(event.pointerId);
+      return;
+    }
     if (!clickStart || !event.isPrimary) return;
     const [x, y] = clickStart;
     clickStart = null;
@@ -1521,45 +1572,27 @@ async function start() {
   window.addEventListener('blur', stopMotion);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopMotion(); });
 
-  for (const button of movementPad.querySelectorAll('[data-move]')) {
-    button.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      heldPointers.set(event.pointerId, button.dataset.move);
-      beginMotion(button.dataset.move);
-    });
-    button.addEventListener('lostpointercapture', (event) => heldPointers.delete(event.pointerId));
-    button.addEventListener('click', (event) => {
-      if (event.detail === 0) beginMotion(button.dataset.move);
-    });
-  }
   for (const button of navigationButtons) {
     button.addEventListener('click', () => {
-      setNavigation(button.dataset.navigation);
+      const next = button.dataset.navigation;
+      setNavigation(next);
       canvas.focus({ preventScroll: true });
+      if (next === 'axis') {
+        showToast('Modo Eixo: botão esquerdo move (cima/baixo/lados) · bolinha gira no mesmo eixo');
+      }
     });
   }
   for (const button of floorButtons) {
-    button.addEventListener('click', () => selectView(button.dataset.floor));
+    button.addEventListener('click', () => {
+      storyAndTour?.stopTour({ silent: true });
+      setInsideRoomMode(false);
+      selectView(button.dataset.floor, null, { animate: true, durationMs: 1400 });
+    });
   }
   overview.addEventListener('click', () => {
-    studio?.setWalkMode(false);
-    roofPreferred = initialRoof;
-    wallMode = 'glass';
-    cutEnabled.checked = false;
-    clearInspection();
-    selectView('full');
-  });
-  walkButton?.addEventListener('click', () => {
-    if (!modelReady) return;
-    if (arrangement === 'planta') {
-      setArrangement('3d');
-      replaceParameter('arranjo', null);
-    }
-    if (presentation === 'prancha') setPresentation('model');
-    if (navigation !== 'free') setNavigation('free');
-    studio?.setWalkMode(!studio.isWalkMode());
+    storyAndTour?.stopTour({ silent: true });
+    resetToStart({ durationMs: 1500 });
+    showToast('Visão resetada para o início');
   });
   roof.addEventListener('change', () => {
     roofPreferred = roof.checked;
@@ -1597,60 +1630,28 @@ async function start() {
     });
   }
 
-  recenter.addEventListener('click', frameActiveView);
+  recenter.addEventListener('click', () => {
+    storyAndTour?.stopTour({ silent: true });
+    resetToStart({ durationMs: 1400 });
+  });
   zoomIn.addEventListener('click', () => zoom(0.83));
   zoomOut.addEventListener('click', () => zoom(1 / 0.83));
   measureToggle.addEventListener('click', () => setMeasuring(!measuring));
   measureClear.addEventListener('click', clearMeasure);
+  measureExit?.addEventListener('click', () => setMeasuring(false));
 
   for (const button of lightingButtons) {
     button.addEventListener('click', () => {
       lightingMode = button.dataset.lighting;
-      // Crepúsculo usa Khronos PBR Neutral automaticamente para preservar o laranja do pôr do sol (dica Nyxera0x).
-      if (lightingMode === 'dusk') toneMappingMode = 'neutral';
-      applyLighting();
+      applyLighting({ immediate: true });
     });
   }
-  toneMappingButton?.addEventListener('click', () => {
-    toneMappingMode = toneMappingMode === 'agx' ? 'neutral' : 'agx';
-    applyToneMapping();
-    showToast(toneMappingMode === 'neutral'
-      ? 'Curva Khronos PBR Neutral ativa (cores reais no pôr do sol)'
-      : 'Curva AgX cinematográfica ativa');
+  ultraQualityInput?.addEventListener('change', () => {
+    realism.setUltraQuality(ultraQualityInput.checked);
+    requestFrame();
+    showToast(ultraQualityInput.checked ? 'Realismo Ultra (UE5) ativado' : 'Modo desempenho padrão ativado');
   });
-  clayButton?.addEventListener('click', () => {
-    if (!modelReady || !film) return;
-    const next = film.setClayMode(!film.isClayMode());
-    clayButton.setAttribute('aria-pressed', String(next));
-  });
-  filmButton?.addEventListener('click', () => {
-    if (!modelReady || !film) return;
-    if (film.isFilmActive()) {
-      film.exitFilm();
-      return;
-    }
-    if (arrangement !== '3d') {
-      setArrangement('3d');
-      replaceParameter('arranjo', null);
-    }
-    if (presentation === 'prancha') setPresentation('model');
-    studio?.setWalkMode(false);
-    selectView('full', null, { reframe: false });
-    film.startFilm();
-  });
-  sunAngle.addEventListener('input', applyLighting);
-
-  exportPng.addEventListener('click', () => {
-    const targetCanvas = arrangement === 'planta' ? document.querySelector('#plan-canvas') : canvas;
-    if (arrangement !== 'planta') renderer.render(scene, camera);
-    const dataUrl = targetCanvas.toDataURL('image/png');
-    const slug = (activePreset?.id ?? floor).replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `sobrado-${variant}-${slug}.png`;
-    a.click();
-    showToast('Captura PNG salva');
-  });
+  sunAngle.addEventListener('input', () => applyLighting({ immediate: false }));
 
   copyLink.addEventListener('click', async () => {
     const url = new URL(window.location.href);
@@ -1683,7 +1684,7 @@ async function start() {
   for (const button of arrangementButtons) {
     button.disabled = true;
     button.addEventListener('click', () => {
-      studio?.setWalkMode(false);
+      storyAndTour?.stopTour({ silent: true });
       setArrangement(button.dataset.arrangement);
       replaceParameter('arranjo', arrangement === '3d' ? null : arrangement);
     });
@@ -1691,21 +1692,13 @@ async function start() {
   cutEnabled.addEventListener('change', updateCut);
   cutHeight.addEventListener('input', updateCut);
   planFloorSelect.addEventListener('change', () => selectView(planFloorSelect.value));
-  for (const button of orientationButtons) {
-    button.disabled = true;
-    button.addEventListener('click', () => {
-      activePreset = null;
-      orientation = button.dataset.orientation;
-      updateView();
-      frameActiveView();
-    });
-  }
   for (const button of presentationButtons) {
     button.addEventListener('click', () => {
       const next = button.dataset.presentation;
       if (next === presentation) return;
       replaceParameter('vista', next === 'prancha' ? next : null);
       setPresentation(next);
+      applyLighting({ immediate: true });
     });
   }
 
@@ -1730,28 +1723,46 @@ async function start() {
     setLightingFromStudio: (nextMode, intensity) => {
       if (nextMode === 'day' || nextMode === 'dusk' || nextMode === 'night') lightingMode = nextMode;
       if (Number.isFinite(intensity)) studioLightFactor = intensity;
-      applyLighting();
+      applyLighting({ immediate: true });
     },
     requestFrame,
     showToast,
   });
 
-  film = createFilmStudio({
-    scene,
-    renderer,
-    getCurrentRoot: () => currentRoot,
+  storyAndTour = createStoryAndTour({
+    getCamera: () => camera,
+    getControls: () => controls,
     setCamera,
+    setInsideRoomMode,
+    getPresets: () => currentMeta?.presets ?? [],
+    goToPreset: (preset, opts) => selectView('full', preset, { reframe: true, animate: true, ...opts }),
+    resetToStart,
+    setLightingMode: (mode) => {
+      lightingMode = mode;
+      applyLighting({ immediate: true });
+    },
+    setArrangement: (arr) => {
+      setArrangement(arr);
+      replaceParameter('arranjo', arr === '3d' ? null : arr);
+    },
+    setRenovateMode: (active, opts) => studio?.setRenovateMode(active, opts),
+    applyStylePreset: (styleId) => studio?.applyStylePreset(styleId),
+    toggleParkingCars: () => {
+      if (!parkingCarInput) return;
+      parkingCarInput.checked = !parkingCarInput.checked;
+      updateParkingVisibility();
+      renderer.shadowMap.needsUpdate = true;
+      requestFrame();
+      showToast(parkingCarInput.checked ? 'Carros exibidos nas vagas' : 'Carros ocultados');
+    },
+    switchVariant: (nextVar) => loadModel(nextVar, { preserveCamera: true }),
+    getVariant: () => variant,
     requestFrame,
     showToast,
-    onFilmStateChange: (active) => {
-      filmButton?.setAttribute('aria-pressed', String(active));
-      clayButton?.setAttribute('aria-pressed', 'false');
-    },
-    onStatsUpdated: renderSceneXray,
   });
 
   setPresentation(presentation);
-  applyLighting();
+  applyLighting({ immediate: true });
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
@@ -1853,6 +1864,7 @@ async function start() {
         }
       });
 
+      realism.enhanceMaterials(root, variant);
       sheetStyle = createSheetStyle(root);
       plan = createPlan({
         layers, scene, variant, requestFrame,
@@ -1861,9 +1873,6 @@ async function start() {
         onFurnitureChange: () => studio?.onFurnitureListChange(),
       });
       studio?.bindModel(root);
-      film?.bindModel(root);
-      clayButton?.setAttribute('aria-pressed', 'false');
-      filmButton?.setAttribute('aria-pressed', 'false');
 
       const solidMaterials = new Map();
       function solidMaterial(material) {
@@ -1933,16 +1942,16 @@ async function start() {
         button.disabled = false;
       }
       for (const button of [
-        overview, recenter, zoomIn, zoomOut, exportPng, copyLink, measureToggle,
-        ...navigationButtons, ...orientationButtons, ...studioActionControls,
+        overview, recenter, zoomIn, zoomOut, copyLink, measureToggle,
+        ...navigationButtons, ...studioActionControls,
       ]) {
         button.disabled = false;
       }
 
       modelReady = true;
       controls.enabled = true;
-      if (!preserveCamera && variant !== 'estrutural') {
-        studio?.setRenovateMode(true, { silent: true });
+      if (!preserveCamera) {
+        studio?.setRenovateMode(false, { silent: true });
       } else if (variant === 'estrutural') {
         studio?.setRenovateMode(false, { silent: true });
       }
@@ -1955,6 +1964,7 @@ async function start() {
       }
       loading.hidden = true;
       setArrangement(arrangement);
+      if (!preserveCamera) storyAndTour?.maybeShowWelcome();
       if (preserveCamera) showToast(`Alternado para ${variantLabels[variant]} mantendo a câmera`);
     } catch (error) {
       console.error(error);

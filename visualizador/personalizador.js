@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { floorElevation, furnitureCatalog } from './planta.js?v=20261124v13';
+import { floorElevation, furnitureCatalog } from './planta.js?v=20261125v19';
 
 // Catálogo de ambientes com áreas estimadas (m²), foco de câmera, pavimento e sugestões contextuais.
 export const ROOM_SCOPES = [
@@ -927,8 +927,6 @@ export function createPersonalizer({
       styleId === 'original'
         ? 'Acabamentos originais da maquete restaurados'
         : `Estilo "${preset.label}" aplicado: ${preset.description}`,
-      styleId !== 'original' ? 'Comparar Foto' : null,
-      () => openPhotoModal(),
     );
   }
 
@@ -1336,7 +1334,7 @@ export function createPersonalizer({
     }
 
     if (actionsDone.length) {
-      showBanner(`${scopeObj.label}: ${actionsDone.join(' · ')}`, 'Comparar Foto', () => openPhotoModal());
+      showBanner(`${scopeObj.label}: ${actionsDone.join(' · ')}`);
     } else {
       undoStack.pop();
       updateHistoryButtons();
@@ -1568,56 +1566,7 @@ export function createPersonalizer({
     return false;
   }
 
-  // ---------------- Modal de Comparação 3D vs Foto / Render ----------------
-  let activePhotoSource = 'atual';
-  let splitRatio = 0.5;
-
-  function setPhotoSplit(ratio) {
-    splitRatio = THREE.MathUtils.clamp(ratio, 0.04, 0.96);
-    const pct = `${(splitRatio * 100).toFixed(1)}%`;
-    if (photoClip) photoClip.style.clipPath = `inset(0 ${(100 - splitRatio * 100).toFixed(1)}% 0 0)`;
-    if (photoDivider) photoDivider.style.left = pct;
-  }
-
-  function updatePhotoReference() {
-    if (!photoRoomSelect) return;
-    const room = COMPARISON_ROOMS.find((r) => r.id === photoRoomSelect.value) ?? COMPARISON_ROOMS[0];
-    let file = room[activePhotoSource];
-    if (!file) {
-      // Fallback automático se o ambiente não tiver render industrial
-      activePhotoSource = room.real ? 'real' : 'atual';
-      file = room[activePhotoSource];
-    }
-    const labels = { atual: 'Render fotorrealista (Atual)', industrial: 'Render Industrial', real: 'Foto real da casa' };
-    for (const btn of photoSourceBtns) {
-      const src = btn.dataset.photoSource;
-      btn.disabled = !room[src];
-      btn.setAttribute('aria-pressed', String(src === activePhotoSource));
-    }
-    if (photoRefLabel) photoRefLabel.textContent = labels[activePhotoSource] ?? 'Foto';
-    if (photoImgRef && file) photoImgRef.src = `./comparacoes/${file}?v=20261124v11`;
-  }
-
-  function openPhotoModal() {
-    if (!photoModal) return;
-    // Captura frame atual do canvas 3D ao vivo
-    const cam = getCamera();
-    if (cam) renderer.render(scene, cam);
-    if (photoImg3D) photoImg3D.src = renderer.domElement.toDataURL('image/png');
-
-    // Sincroniza ambiente inicial com o preset ativo ou escopo selecionado
-    const activePreset = getActivePreset?.();
-    const hint = (activePreset?.id ?? activeScope ?? 'sala').toLowerCase();
-    const matched = COMPARISON_ROOMS.find((r) => r.id === hint || r.presetHints.some((h) => hint.includes(h))) ?? COMPARISON_ROOMS[0];
-    photoRoomSelect.value = matched.id;
-    activePhotoSource = getVariant() === 'industrial' && matched.industrial ? 'industrial' : 'atual';
-
-    updatePhotoReference();
-    setPhotoSplit(0.5);
-    photoModal.hidden = false;
-  }
-
-  // Preenche selects de escopo, estilos e quartos do comparador Foto
+  // Preenche selects de escopo e estilos
   if (scopeSelect) {
     scopeSelect.innerHTML = ROOM_SCOPES.map((r) => `<option value="${r.id}">${r.label}</option>`).join('');
     scopeSelect.addEventListener('change', () => setScope(scopeSelect.value, { focusCamera: true }));
@@ -1632,12 +1581,8 @@ export function createPersonalizer({
       applyStylePreset(styleSelect.value);
     });
   }
-  if (photoRoomSelect) {
-    photoRoomSelect.innerHTML = COMPARISON_ROOMS.map((r) => `<option value="${r.id}">${r.label}</option>`).join('');
-    photoRoomSelect.addEventListener('change', updatePhotoReference);
-  }
 
-  // Eventos da barra superior, prompt, voz, luz, drawer Lista e modal Foto
+  // Eventos da barra superior, prompt, voz, luz e drawer Lista
   undoBtn?.addEventListener('click', undo);
   redoBtn?.addEventListener('click', redo);
   modeRenovateBtn?.addEventListener('click', () => setRenovateMode(!renovateMode));
@@ -1649,7 +1594,6 @@ export function createPersonalizer({
     syncUI();
     showBanner(emptyMode ? 'Casa em modo vazio (móveis ocultos)' : 'Móveis restaurados');
   });
-  modePhotoBtn?.addEventListener('click', openPhotoModal);
 
   listToggleBtn?.addEventListener('click', () => {
     if (!listDrawer) return;
@@ -1753,59 +1697,6 @@ export function createPersonalizer({
     saveStateToStorage();
   });
 
-  // Interação do slider de comparação Foto
-  photoClose?.addEventListener('click', () => { photoModal.hidden = true; });
-  photoModal?.addEventListener('click', (event) => {
-    if (event.target === photoModal) photoModal.hidden = true;
-  });
-  for (const btn of photoSourceBtns) {
-    btn.addEventListener('click', () => {
-      activePhotoSource = btn.dataset.photoSource;
-      updatePhotoReference();
-    });
-  }
-  if (photoStage) {
-    let draggingSplit = false;
-    const updateFromPointer = (clientX) => {
-      const rect = photoStage.getBoundingClientRect();
-      setPhotoSplit((clientX - rect.left) / Math.max(1, rect.width));
-    };
-    photoStage.addEventListener('pointerdown', (e) => {
-      draggingSplit = true;
-      photoStage.setPointerCapture(e.pointerId);
-      updateFromPointer(e.clientX);
-    });
-    photoStage.addEventListener('pointermove', (e) => {
-      if (draggingSplit) updateFromPointer(e.clientX);
-    });
-    photoStage.addEventListener('pointerup', () => { draggingSplit = false; });
-    photoStage.addEventListener('pointercancel', () => { draggingSplit = false; });
-  }
-  photoDownload?.addEventListener('click', () => {
-    if (!photoImg3D?.complete || !photoImgRef?.complete) return;
-    const w = photoImg3D.naturalWidth || 1280;
-    const h = photoImg3D.naturalHeight || 720;
-    const out = document.createElement('canvas');
-    out.width = w;
-    out.height = h;
-    const ctx = out.getContext('2d');
-    ctx.drawImage(photoImgRef, 0, 0, w, h);
-    const splitX = Math.round(w * splitRatio);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, splitX, h);
-    ctx.clip();
-    ctx.drawImage(photoImg3D, 0, 0, w, h);
-    ctx.restore();
-    ctx.fillStyle = '#9bd5b9';
-    ctx.fillRect(splitX - 2, 0, 4, h);
-    const a = document.createElement('a');
-    a.href = out.toDataURL('image/png');
-    a.download = `sobrado-comparativo-${photoRoomSelect.value}.png`;
-    a.click();
-    showToast('Comparativo 3D vs Foto salvo em PNG');
-  });
-
   // Atalhos globais Ctrl+Z / Ctrl+Y e Esc
   window.addEventListener('keydown', (event) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) {
@@ -1819,7 +1710,6 @@ export function createPersonalizer({
       event.preventDefault();
       redo();
     } else if (event.key === 'Escape') {
-      if (photoModal && !photoModal.hidden) { photoModal.hidden = true; return; }
       if (listDrawer && !listDrawer.hidden) { listDrawer.hidden = true; listToggleBtn?.setAttribute('aria-pressed', 'false'); return; }
       if (dragging3DItem) { dragging3DItem = null; showToast('Movimento cancelado'); return; }
       if (selectedSurfaceSlot || getPlan()?.getSelected()) {
@@ -1839,7 +1729,7 @@ export function createPersonalizer({
     isRenovateMode: () => renovateMode,
     setWalkMode,
     isWalkMode: () => walkMode,
-    openPhotoModal,
+    applyStylePreset,
     getLightIntensity: () => lightIntensity,
     onFurnitureSelectionChange(item) {
       if (item && renovateMode) {
